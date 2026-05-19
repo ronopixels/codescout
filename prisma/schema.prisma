@@ -1,0 +1,507 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  String               @id @default(uuid())
+  email               String               @unique
+  name                String?
+  image               String?
+  emailVerified       DateTime?            @map("email_verified")
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+  accounts            Account[]
+  auditLogs           AuditLog[]
+  globalRules         GlobalRule[]
+  integrations        Integration[]
+  sentInvitations     Invitation[]         @relation("InvitedBy")
+  organizationMembers OrganizationMember[]
+  ownedOrganizations  Organization[]       @relation("OrganizationOwner")
+  repositoryRules     RepositoryRule[]
+  triggeredChecks     SecurityCheck[]      @relation("TriggeredBy")
+  resolvedIssues      SecurityIssue[]      @relation("ResolvedBy")
+  sessions            Session[]
+  invitedOrganizationMembers OrganizationMember[] @relation("OrganizationMemberInvitedBy")
+  usageRecords        UsageRecord[]
+  providers           UserProvider[]
+
+  @@map("users")
+}
+
+model Account {
+  id                String   @id @default(uuid())
+  userId            String   @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String   @map("provider_account_id")
+  refresh_token     String?  @map("refresh_token")
+  access_token      String?  @map("access_token")
+  expires_at        Int?     @map("expires_at")
+  token_type        String?  @map("token_type")
+  scope             String?
+  id_token          String?  @map("id_token")
+  session_state     String?  @map("session_state")
+  createdAt         DateTime @default(now()) @map("created_at")
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(uuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model Organization {
+  id                String               @id @default(uuid())
+  name              String
+  slug              String               @unique
+  ownerId           String               @map("owner_id")
+  subscriptionPlan  String               @default("free") @map("subscription_plan")
+  logoUrl           String?              @map("logo_url")
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+  auditLogs         AuditLog[]
+  globalRules       GlobalRule[]
+  integrations      Integration[]
+  invitations       Invitation[]
+  invoices          Invoice[]
+  members           OrganizationMember[]
+  owner             User                 @relation("OrganizationOwner", fields: [ownerId], references: [id])
+  repositories      Repository[]
+  repositoryRules   RepositoryRule[]
+  securityChecks    SecurityCheck[]
+  ssoConfigurations SSOConfiguration[]
+  subscriptions     Subscription[]
+  usageRecords      UsageRecord[]
+
+  @@map("organizations")
+}
+
+model OrganizationMember {
+  id             String       @id @default(uuid())
+  organizationId String       @map("organization_id")
+  userId         String       @map("user_id")
+  role           String       @default("member")
+  status         String       @default("active")
+  joinedAt       DateTime?    @map("joined_at")
+  invitedBy      String?      @map("invited_by")
+  inviteToken    String?      @unique @map("invite_token")
+  inviteExpiresAt DateTime?   @map("invite_expires_at")
+  invitePending  Boolean      @default(false) @map("invite_pending")
+  lastActiveAt   DateTime?    @map("last_active_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  inviter        User?        @relation("OrganizationMemberInvitedBy", fields: [invitedBy], references: [id])
+
+  @@unique([organizationId, userId])
+  @@index([inviteToken])
+  @@map("organization_members")
+}
+
+
+
+model Invitation {
+  id             String       @id @default(uuid())
+  organizationId String       @map("organization_id")
+  email          String
+  role           String       @default("member")
+  invitedBy      String       @map("invited_by")
+  token          String       @unique
+  expiresAt      DateTime     @map("expires_at")
+  acceptedAt     DateTime?    @map("accepted_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  inviter        User         @relation("InvitedBy", fields: [invitedBy], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("invitations")
+}
+
+model GlobalRule {
+  id                 String       @id @default(uuid())
+  userId             String       @map("user_id")
+  organizationId     String       @map("organization_id")
+  rulesText          String?      @map("rules_text")
+  blockLabels        String?      @map("block_labels")
+  triggerSetting     String       @default("all-updates") @map("trigger_setting")
+  customInstructions String?      @map("custom_instructions")
+  commentPrefix      String?      @map("comment_prefix")
+  isActive           Boolean      @default(true) @map("is_active")
+  createdAt          DateTime     @default(now()) @map("created_at")
+  updatedAt          DateTime     @updatedAt @map("updated_at")
+  organization       Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user               User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("global_rules")
+}
+
+model RepositoryRule {
+  id             String       @id @default(uuid())
+  repositoryId   String       @map("repository_id")
+  userId         String       @map("user_id")
+  organizationId String       @map("organization_id")
+  rulesText      String?      @map("rules_text")
+  isEnabled      Boolean      @default(true) @map("is_enabled")
+  priority       Int          @default(0)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  repository     Repository   @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("repository_rules")
+}
+
+model Integration {
+  id                    String         @id @default(uuid())
+  userId                String         @map("user_id")
+  organizationId        String         @map("organization_id")
+  vendor                String
+  isConnected           Boolean        @default(false) @map("is_connected")
+  installationId        String?        @map("installation_id")
+  accessTokenEncrypted  String?        @map("access_token_encrypted")
+  refreshTokenEncrypted String?        @map("refresh_token_encrypted")
+  webhookSecret         String?        @map("webhook_secret")
+  webhookUrl            String?        @map("webhook_url")
+  permissions           Json?
+  metadata              Json?
+  createdAt             DateTime       @default(now()) @map("created_at")
+  updatedAt             DateTime       @updatedAt @map("updated_at")
+  organization          Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user                  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repositories          Repository[]
+  webhookEvents         WebhookEvent[]
+
+  @@unique([organizationId, vendor])
+  @@map("integrations")
+}
+
+model Repository {
+  id                String           @id @default(uuid())
+  integrationId     String           @map("integration_id")
+  organizationId    String           @map("organization_id")
+  externalId        String           @map("external_id")
+  name              String
+  fullName          String           @map("full_name")
+  url               String
+  defaultBranch     String           @default("main") @map("default_branch")
+  visibility        String?
+  description       String?
+  prScanningEnabled Boolean          @default(true) @map("pr_scanning_enabled")
+  autoFixEnabled    Boolean          @default(false) @map("auto_fix_enabled")
+  settings          Json?
+  lastSyncedAt      DateTime?        @map("last_synced_at")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  pullRequests      PullRequest[]
+  integration       Integration      @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  organization      Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  rules             RepositoryRule[]
+  securityChecks    SecurityCheck[]
+  webhookEvents     WebhookEvent[]
+
+  // Enforce organization-level repository isolation
+  // Each organization must have separate GitHub installation
+  @@unique([organizationId, externalId])
+  @@unique([integrationId, externalId])
+  @@map("repositories")
+}
+
+model PullRequest {
+  id              String               @id @default(uuid())
+  repositoryId    String               @map("repository_id")
+  externalId      String               @map("external_id")
+  number          Int
+  title           String
+  description     String?
+  state           String
+  authorUsername  String?              @map("author_username")
+  authorAvatar    String?              @map("author_avatar")
+  headRef         String?              @map("head_ref")
+  baseRef         String?              @map("base_ref")
+  headSha         String?              @map("head_sha")
+  changedFiles    Int?                 @map("changed_files")
+  additions       Int?
+  deletions       Int?
+  mergeable       Boolean?
+  url             String
+  githubCreatedAt DateTime?            @map("github_created_at")
+  githubUpdatedAt DateTime?            @map("github_updated_at")
+  githubMergedAt  DateTime?            @map("github_merged_at")
+  githubClosedAt  DateTime?            @map("github_closed_at")
+  lastSyncedAt    DateTime?            @map("last_synced_at")
+  createdAt       DateTime             @default(now()) @map("created_at")
+  updatedAt       DateTime             @updatedAt @map("updated_at")
+  comments        PullRequestComment[]
+  repository      Repository           @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  securityChecks  SecurityCheck[]
+
+  @@unique([repositoryId, externalId])
+  @@map("pull_requests")
+}
+
+model WebhookEvent {
+  id            String      @id @default(uuid())
+  integrationId String      @map("integration_id")
+  repositoryId  String?     @map("repository_id")
+  eventType     String      @map("event_type")
+  deliveryId    String?     @unique @map("delivery_id")
+  payload       Json
+  processed     Boolean     @default(false)
+  processedAt   DateTime?   @map("processed_at")
+  errorMessage  String?     @map("error_message")
+  retryCount    Int         @default(0) @map("retry_count")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  integration   Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  repository    Repository? @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@map("webhook_events")
+}
+
+model SecurityCheck {
+  id              String               @id @default(uuid())
+  organizationId  String               @map("organization_id")
+  repositoryId    String               @map("repository_id")
+  pullRequestId   String?              @map("pull_request_id")
+  triggeredBy     String?              @map("triggered_by")
+  scanType        String               @map("scan_type")
+  status          String
+  issuesFound     Int                  @default(0) @map("issues_found")
+  severityCounts  Json?                @map("severity_counts")
+  scanResult      Json?                @map("scan_result")
+  aiModel         String?              @map("ai_model")
+  inputTokens     Int?                 @map("input_tokens")
+  outputTokens    Int?                 @map("output_tokens")
+  totalTokens     Int?                 @map("total_tokens")
+  costCents       Int?                 @map("cost_cents")
+  scanDurationMs  Int?                 @map("scan_duration_ms")
+  filesAnalyzed   Int?                 @map("files_analyzed")
+  analysisMethod  String?              @map("analysis_method")
+  commentPosted   Boolean              @default(false) @map("comment_posted")
+  commentUrl      String?              @map("comment_url")
+  errorMessage    String?              @map("error_message")
+  startedAt       DateTime?            @map("started_at")
+  completedAt     DateTime?            @map("completed_at")
+  createdAt       DateTime             @default(now()) @map("created_at")
+  updatedAt       DateTime             @updatedAt @map("updated_at")
+  comments        PullRequestComment[]
+  scanLogs        ScanLog[]
+  organization    Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  pullRequest     PullRequest?         @relation(fields: [pullRequestId], references: [id], onDelete: Cascade)
+  repository      Repository           @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  triggeredByUser User?                @relation("TriggeredBy", fields: [triggeredBy], references: [id])
+  issues          SecurityIssue[]
+  usageRecords    UsageRecord[]
+
+  @@map("security_checks")
+}
+
+model SecurityIssue {
+  id                String        @id @default(uuid())
+  securityCheckId   String        @map("security_check_id")
+  severity          String
+  vulnerabilityType String        @map("vulnerability_type")
+  owaspCategory     String        @map("owasp_category")
+  category          String
+  ruleId            String?       @map("rule_id")
+  title             String
+  description       String?
+  filePath          String?       @map("file_path")
+  lineStart         Int?          @map("line_start")
+  lineEnd           Int?          @map("line_end")
+  codeSnippet       String?       @map("code_snippet")
+  suggestedFix      String?       @map("suggested_fix")
+  confidenceScore   Decimal?      @map("confidence_score") @db.Decimal(3, 2)
+  falsePositive     Boolean       @default(false) @map("false_positive")
+  resolutionStatus  String?       @map("resolution_status")
+  resolvedBy        String?       @map("resolved_by")
+  resolvedAt        DateTime?     @map("resolved_at")
+  resolutionNote    String?       @map("resolution_note")
+  agenticRefined    Boolean       @default(false) @map("agentic_refined")
+  selfRefined       Boolean       @default(false) @map("self_refined")
+  analysisTime      Float?        @map("analysis_time")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  resolver          User?         @relation("ResolvedBy", fields: [resolvedBy], references: [id])
+  securityCheck     SecurityCheck @relation(fields: [securityCheckId], references: [id], onDelete: Cascade)
+
+  @@map("security_issues")
+}
+
+model Subscription {
+  id                   String       @id @default(uuid())
+  organizationId       String       @map("organization_id")
+  plan                 String
+  status               String
+  currentPeriodStart   DateTime?    @map("current_period_start")
+  currentPeriodEnd     DateTime?    @map("current_period_end")
+  trialEndsAt          DateTime?    @map("trial_ends_at")
+  cancelAt             DateTime?    @map("cancel_at")
+  canceledAt           DateTime?    @map("canceled_at")
+  stripeSubscriptionId String?      @unique @map("stripe_subscription_id")
+  stripeCustomerId     String?      @map("stripe_customer_id")
+  metadata             Json?
+  createdAt            DateTime     @default(now()) @map("created_at")
+  updatedAt            DateTime     @updatedAt @map("updated_at")
+  invoices             Invoice[]
+  organization         Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+model UsageRecord {
+  id              String         @id @default(uuid())
+  organizationId  String         @map("organization_id")
+  userId          String?        @map("user_id")
+  securityCheckId String?        @map("security_check_id")
+  usageType       String         @map("usage_type")
+  resourceType    String?        @map("resource_type")
+  aiModel         String?        @map("ai_model")
+  tokensUsed      Int?           @map("tokens_used")
+  costCents       Int?           @map("cost_cents")
+  metadata        Json?
+  timestamp       DateTime       @default(now())
+  createdAt       DateTime       @default(now()) @map("created_at")
+  organization    Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  securityCheck   SecurityCheck? @relation(fields: [securityCheckId], references: [id], onDelete: Cascade)
+  user            User?          @relation(fields: [userId], references: [id])
+
+  @@map("usage_records")
+}
+
+model Invoice {
+  id              String        @id @default(uuid())
+  organizationId  String        @map("organization_id")
+  subscriptionId  String?       @map("subscription_id")
+  invoiceNumber   String?       @unique @map("invoice_number")
+  amountCents     Int           @map("amount_cents")
+  currency        String        @default("USD")
+  status          String
+  dueDate         DateTime?     @map("due_date")
+  paidAt          DateTime?     @map("paid_at")
+  stripeInvoiceId String?       @unique @map("stripe_invoice_id")
+  lineItems       Json?         @map("line_items")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  subscription    Subscription? @relation(fields: [subscriptionId], references: [id])
+
+  @@map("invoices")
+}
+
+model AuditLog {
+  id             String        @id @default(uuid())
+  organizationId String?       @map("organization_id")
+  userId         String?       @map("user_id")
+  action         String
+  resourceType   String?       @map("resource_type")
+  resourceId     String?       @map("resource_id")
+  changes        Json?
+  ipAddress      String?       @map("ip_address")
+  userAgent      String?       @map("user_agent")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User?         @relation(fields: [userId], references: [id])
+
+  @@map("audit_logs")
+}
+
+model PullRequestComment {
+  id              String         @id @default(uuid())
+  pullRequestId   String         @map("pull_request_id")
+  securityCheckId String?        @map("security_check_id")
+  githubCommentId String?        @unique @map("github_comment_id")
+  authorUsername  String         @map("author_username")
+  authorType      String         @map("author_type")
+  body            String
+  htmlUrl         String?        @map("html_url")
+  isOurBot        Boolean        @default(false) @map("is_our_bot")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  pullRequest     PullRequest    @relation(fields: [pullRequestId], references: [id], onDelete: Cascade)
+  securityCheck   SecurityCheck? @relation(fields: [securityCheckId], references: [id])
+
+  @@map("pull_request_comments")
+}
+
+model ScanLog {
+  id              String        @id @default(uuid())
+  securityCheckId String        @map("security_check_id")
+  logLevel        String        @map("log_level")
+  stage           String
+  message         String
+  metadata        Json?
+  timestamp       DateTime      @default(now())
+  securityCheck   SecurityCheck @relation(fields: [securityCheckId], references: [id], onDelete: Cascade)
+
+  @@index([securityCheckId, timestamp])
+  @@map("scan_logs")
+}
+
+model UserProvider {
+  id                String   @id @default(uuid())
+  userId            String   @map("user_id")
+  provider          String
+  providerAccountId String?  @map("provider_account_id")
+  email             String
+  emailVerified     Boolean  @default(false) @map("email_verified")
+  isPrimary         Boolean  @default(false) @map("is_primary")
+  linkedAt          DateTime @default(now()) @map("linked_at")
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider, email])
+  @@index([email])
+  @@map("user_providers")
+}
+
+model MagicLink {
+  id        String    @id @default(uuid())
+  email     String
+  token     String    @unique
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([email, createdAt])
+  @@map("magic_links")
+}
+
+model SSOConfiguration {
+  id             String       @id @default(uuid())
+  organizationId String       @map("organization_id")
+  provider       String
+  domain         String
+  metadataUrl    String?      @map("metadata_url")
+  entryPoint     String?      @map("entry_point")
+  certificate    String?
+  isActive       Boolean      @default(true) @map("is_active")
+  autoProvision  Boolean      @default(true) @map("auto_provision")
+  defaultRole    String       @default("member") @map("default_role")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, domain])
+  @@map("sso_configurations")
+}

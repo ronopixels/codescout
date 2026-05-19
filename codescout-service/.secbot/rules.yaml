@@ -1,0 +1,402 @@
+rules:
+  sql_injection:
+    severity: critical
+    owasp_category: A03:2021-Injection
+    patterns:
+      - pattern: '(SELECT|UPDATE|DELETE|INSERT|DROP|CREATE|ALTER)\s+.*\+\s*["\']?\s*\$?\w+'
+        description: SQL query with string concatenation
+        cwe: CWE-89
+        confidence: 0.9
+      - pattern: 'execute\s*\(\s*["\'].*%[sdf].*["\'].*%.*\)'
+        description: SQL query with format string
+        cwe: CWE-89
+        confidence: 0.85
+      - pattern: 'query\s*\(\s*f["\'].*{.*}.*["\']'
+        description: SQL query with f-string
+        cwe: CWE-89
+        confidence: 0.9
+      - pattern: '(mysql_query|mysqli_query|pg_query)\s*\([^)]*\.\s*\$'
+        description: PHP SQL query with concatenation
+        cwe: CWE-89
+        confidence: 0.9
+      - pattern: 'cursor\.execute\s*\([^)]*%\s*[^)]*\)'
+        description: Python cursor.execute with string formatting
+        cwe: CWE-89
+        confidence: 0.85
+      - pattern: 'String\.Format\s*\(\s*"(SELECT|UPDATE|DELETE|INSERT)'
+        description: .NET SQL query with String.Format
+        cwe: CWE-89
+        confidence: 0.85
+      
+  command_injection:
+    severity: critical
+    owasp_category: A03:2021-Injection
+    patterns:
+      - pattern: 'os\.(system|popen|exec\w*)\s*\([^)]*\+[^)]*\)'
+        description: OS command with string concatenation
+        cwe: CWE-78
+        confidence: 0.95
+      - pattern: 'subprocess\.\w+\s*\([^,)]*shell\s*=\s*True'
+        description: Subprocess with shell=True
+        cwe: CWE-78
+        confidence: 0.8
+      - pattern: 'eval\s*\(\s*\w+\s*\)'
+        description: Eval with user input
+        cwe: CWE-94
+        confidence: 0.9
+      - pattern: 'exec\s*\(\s*[^)]*\+[^)]*\)'
+        description: Exec with concatenation
+        cwe: CWE-78
+        confidence: 0.9
+      - pattern: 'Runtime\.getRuntime\(\)\.exec\s*\([^)]*\+[^)]*\)'
+        description: Java Runtime.exec with concatenation
+        cwe: CWE-78
+        confidence: 0.95
+      - pattern: 'Process\.Start\s*\([^)]*\+[^)]*\)'
+        description: .NET Process.Start with concatenation
+        cwe: CWE-78
+        confidence: 0.9
+      
+  xss:
+    severity: high
+    owasp_category: A03:2021-Injection
+    patterns:
+      - pattern: 'innerHTML\s*=\s*[^"\']*\+'
+        description: Direct innerHTML assignment with concatenation
+        cwe: CWE-79
+        confidence: 0.9
+      - pattern: 'document\.write\s*\([^)]*\+[^)]*\)'
+        description: document.write with concatenation
+        cwe: CWE-79
+        confidence: 0.85
+      - pattern: '<\w+[^>]*>\s*{\s*\w+\s*}\s*</\w+>'
+        description: Unescaped template variable in HTML
+        cwe: CWE-79
+        confidence: 0.7
+      - pattern: 'dangerouslySetInnerHTML\s*=\s*{\s*__html:\s*\w+'
+        description: React dangerouslySetInnerHTML with user input
+        cwe: CWE-79
+        confidence: 0.85
+      - pattern: 'v-html\s*=\s*["\'][^"\']*\w+[^"\']*["\']'
+        description: Vue v-html directive with dynamic content
+        cwe: CWE-79
+        confidence: 0.8
+      - pattern: '\|\s*safe\s*}}'
+        description: Django/Jinja2 safe filter on user input
+        cwe: CWE-79
+        confidence: 0.75
+      - pattern: 'Response\.Write\s*\([^)]*Request\.'
+        description: ASP.NET Response.Write with Request data
+        cwe: CWE-79
+        confidence: 0.85
+      
+  path_traversal:
+    severity: high
+    owasp_category: A01:2021-Broken_Access_Control
+    patterns:
+      - pattern: 'open\s*\([^)]*\+[^)]*\)'
+        description: File open with concatenation
+        cwe: CWE-22
+        confidence: 0.8
+      - pattern: '\.\./|\.\.\\'
+        description: Path traversal sequence
+        cwe: CWE-22
+        confidence: 0.6
+      - pattern: 'path\.join\s*\([^,)]*,\s*\w+\s*\)'
+        description: Path join with user input
+        cwe: CWE-22
+        confidence: 0.7
+      - pattern: 'File\.(Open|Read|Write)\w*\s*\([^)]*\+[^)]*\)'
+        description: File operations with concatenation
+        cwe: CWE-22
+        confidence: 0.8
+      - pattern: 'include\s*\(\s*\$_GET\[|require\s*\(\s*\$_POST\['
+        description: PHP include/require with user input
+        cwe: CWE-22
+        confidence: 0.95
+      - pattern: 'sendfile\s*\([^)]*request\.'
+        description: File serving with user input
+        cwe: CWE-22
+        confidence: 0.8
+      
+  hardcoded_secrets:
+    severity: high
+    owasp_category: A07:2021-Identification_and_Authentication_Failures
+    patterns:
+      - pattern: '(password|passwd|pwd)\s*=\s*["\'][^"\']{8,}["\']'
+        description: Hardcoded password
+        cwe: CWE-798
+        confidence: 0.85
+      - pattern: '(secret|api_key|apikey|api-key|token)\s*=\s*["\'][^"\']{16,}["\']'
+        description: Hardcoded secret or API key
+        cwe: CWE-798
+        confidence: 0.9
+      - pattern: '["\'](?:ghp|gho|ghs|ghu)_[a-zA-Z0-9]{36}["\']'
+        description: GitHub personal access token
+        cwe: CWE-798
+        confidence: 0.95
+      - pattern: '["\'](?:sk|pk)_(?:test|live)_[a-zA-Z0-9]{24,}["\']'
+        description: Stripe API key
+        cwe: CWE-798
+        confidence: 0.95
+      - pattern: 'AKIA[0-9A-Z]{16}'
+        description: AWS access key ID
+        cwe: CWE-798
+        confidence: 0.95
+      - pattern: '["\'][a-zA-Z0-9/+=]{40}["\']'
+        description: Potential AWS secret key
+        cwe: CWE-798
+        confidence: 0.7
+      - pattern: 'AIza[0-9A-Za-z\-_]{35}'
+        description: Google API key
+        cwe: CWE-798
+        confidence: 0.9
+      - pattern: '["\']xox[baprs]-[0-9]{10,13}-[0-9]{10,13}-[a-zA-Z0-9]{24,34}["\']'
+        description: Slack token
+        cwe: CWE-798
+        confidence: 0.95
+      
+  insecure_deserialization:
+    severity: critical
+    owasp_category: A08:2021-Software_and_Data_Integrity_Failures
+    patterns:
+      - pattern: 'pickle\.loads?\s*\('
+        description: Pickle deserialization
+        cwe: CWE-502
+        confidence: 0.9
+      - pattern: 'yaml\.load\s*\([^)]*Loader\s*=\s*yaml\.Loader'
+        description: Unsafe YAML loading
+        cwe: CWE-502
+        confidence: 0.9
+      - pattern: 'eval\s*\(\s*json\.'
+        description: Eval of JSON data
+        cwe: CWE-502
+        confidence: 0.85
+      - pattern: 'unserialize\s*\(\s*\$'
+        description: PHP unserialize on user input
+        cwe: CWE-502
+        confidence: 0.9
+      - pattern: 'ObjectInputStream\s*\('
+        description: Java object deserialization
+        cwe: CWE-502
+        confidence: 0.8
+      - pattern: 'BinaryFormatter\.Deserialize'
+        description: .NET BinaryFormatter deserialization
+        cwe: CWE-502
+        confidence: 0.9
+      - pattern: 'readObject\s*\(\s*\)'
+        description: Java readObject deserialization
+        cwe: CWE-502
+        confidence: 0.85
+      
+  weak_crypto:
+    severity: medium
+    owasp_category: A02:2021-Cryptographic_Failures
+    patterns:
+      - pattern: '(MD5|md5)\s*\('
+        description: MD5 hash function (weak)
+        cwe: CWE-327
+        confidence: 0.8
+      - pattern: '(SHA1|sha1)\s*\('
+        description: SHA1 hash function (weak)
+        cwe: CWE-327
+        confidence: 0.8
+      - pattern: 'DES\s*\(|\.DES\s*='
+        description: DES encryption (weak)
+        cwe: CWE-327
+        confidence: 0.9
+      - pattern: 'RC4|\.RC4\s*='
+        description: RC4 encryption (broken)
+        cwe: CWE-327
+        confidence: 0.95
+      - pattern: 'random\s*\(\s*\)'
+        description: Insecure random number generation
+        cwe: CWE-330
+        confidence: 0.7
+      - pattern: 'Math\.random\s*\(\s*\)'
+        description: Predictable random number generation
+        cwe: CWE-330
+        confidence: 0.7
+      - pattern: 'rand\s*\(\s*\)'
+        description: Weak random number generation
+        cwe: CWE-330
+        confidence: 0.75
+      - pattern: 'ECB\s*mode|AES\.MODE_ECB'
+        description: ECB mode encryption (insecure)
+        cwe: CWE-327
+        confidence: 0.85
+      
+  ssrf:
+    severity: high
+    owasp_category: A10:2021-Server-Side_Request_Forgery
+    patterns:
+      - pattern: 'requests\.(get|post|put|delete)\s*\([^)]*\+[^)]*\)'
+        description: HTTP request with concatenation
+        cwe: CWE-918
+        confidence: 0.8
+      - pattern: 'urllib.*urlopen\s*\([^)]*\+[^)]*\)'
+        description: URL open with concatenation
+        cwe: CWE-918
+        confidence: 0.8
+      - pattern: 'HttpClient\(\)\.get\w*\s*\([^)]*\+[^)]*\)'
+        description: HTTP client with concatenation
+        cwe: CWE-918
+        confidence: 0.8
+      - pattern: 'file_get_contents\s*\([^)]*\$_'
+        description: PHP file_get_contents with user input
+        cwe: CWE-918
+        confidence: 0.85
+      - pattern: 'curl_setopt.*CURLOPT_URL.*\$_'
+        description: PHP curl with user-controlled URL
+        cwe: CWE-918
+        confidence: 0.85
+      - pattern: 'fetch\s*\([^)]*\+[^)]*\)'
+        description: JavaScript fetch with concatenation
+        cwe: CWE-918
+        confidence: 0.75
+      
+  xxe:
+    severity: high
+    owasp_category: A05:2021-Security_Misconfiguration
+    patterns:
+      - pattern: 'XMLParser\s*\([^)]*resolve_entities\s*=\s*True'
+        description: XML parser with entity resolution enabled
+        cwe: CWE-611
+        confidence: 0.9
+      - pattern: 'etree\.parse\s*\([^)]*\)\s*[^.]'
+        description: XML parsing without disabling entities
+        cwe: CWE-611
+        confidence: 0.7
+      - pattern: 'DocumentBuilder.*setExpandEntityReferences\s*\(\s*true'
+        description: Java XML parser with entity expansion
+        cwe: CWE-611
+        confidence: 0.9
+      - pattern: 'XMLReader.*DtdProcessing\s*=\s*DtdProcessing\.Parse'
+        description: .NET XML reader with DTD processing
+        cwe: CWE-611
+        confidence: 0.85
+      - pattern: 'libxml_disable_entity_loader\s*\(\s*false'
+        description: PHP XML with entity loader enabled
+        cwe: CWE-611
+        confidence: 0.9
+      
+  ldap_injection:
+    severity: high
+    owasp_category: A03:2021-Injection
+    patterns:
+      - pattern: 'ldap.*search.*\+.*\w+'
+        description: LDAP query with concatenation
+        cwe: CWE-90
+        confidence: 0.85
+      - pattern: 'DirectorySearcher.*Filter\s*=.*\+'
+        description: .NET LDAP filter with concatenation
+        cwe: CWE-90
+        confidence: 0.85
+      - pattern: 'ldap_search\s*\([^)]*\.\s*\$'
+        description: PHP LDAP search with concatenation
+        cwe: CWE-90
+        confidence: 0.9
+      
+  improper_access_control:
+    severity: high
+    owasp_category: A01:2021-Broken_Access_Control
+    patterns:
+      - pattern: '@app\.route.*methods\s*=\s*\[["\']GET["\'].*["\']POST["\']'
+        description: Route accepting both GET and POST
+        cwe: CWE-352
+        confidence: 0.6
+      - pattern: 'if\s+user\.role\s*==\s*["\']admin["\']'
+        description: Simple role-based access control
+        cwe: CWE-285
+        confidence: 0.5
+      - pattern: 'csrf_exempt'
+        description: CSRF protection disabled
+        cwe: CWE-352
+        confidence: 0.8
+      - pattern: 'ValidateAntiForgeryToken.*=\s*false'
+        description: .NET CSRF validation disabled
+        cwe: CWE-352
+        confidence: 0.85
+      - pattern: '\.permit\s*\(\s*\)'
+        description: Rails permit without parameters
+        cwe: CWE-915
+        confidence: 0.7
+      
+  security_misconfiguration:
+    severity: medium
+    owasp_category: A05:2021-Security_Misconfiguration
+    patterns:
+      - pattern: 'DEBUG\s*=\s*True'
+        description: Debug mode enabled in production
+        cwe: CWE-489
+        confidence: 0.8
+      - pattern: 'app\.debug\s*=\s*True'
+        description: Flask debug mode enabled
+        cwe: CWE-489
+        confidence: 0.85
+      - pattern: 'ALLOWED_HOSTS\s*=\s*\[\s*["\']?\*["\']?\s*\]'
+        description: Django allowing all hosts
+        cwe: CWE-16
+        confidence: 0.8
+      - pattern: 'verify\s*=\s*False'
+        description: SSL verification disabled
+        cwe: CWE-295
+        confidence: 0.85
+      - pattern: 'NODE_TLS_REJECT_UNAUTHORIZED.*0'
+        description: Node.js TLS verification disabled
+        cwe: CWE-295
+        confidence: 0.9
+      - pattern: 'StrictHostKeyChecking\s*=\s*no'
+        description: SSH host key checking disabled
+        cwe: CWE-295
+        confidence: 0.85
+      
+  insufficient_logging:
+    severity: low
+    owasp_category: A09:2021-Security_Logging_and_Monitoring_Failures
+    patterns:
+      - pattern: 'except\s*:\s*pass'
+        description: Silent exception handling
+        cwe: CWE-778
+        confidence: 0.7
+      - pattern: 'catch\s*\([^)]*\)\s*{\s*}'
+        description: Empty catch block
+        cwe: CWE-390
+        confidence: 0.75
+      - pattern: 'login|auth.*except.*pass'
+        description: Silent authentication failure
+        cwe: CWE-778
+        confidence: 0.85
+      
+  race_condition:
+    severity: medium
+    owasp_category: A04:2021-Insecure_Design
+    patterns:
+      - pattern: 'if\s+os\.path\.exists.*\n.*open\s*\('
+        description: TOCTOU race condition
+        cwe: CWE-367
+        confidence: 0.7
+      - pattern: 'check.*then.*use'
+        description: Potential race condition pattern
+        cwe: CWE-362
+        confidence: 0.5
+      
+  buffer_overflow:
+    severity: high
+    owasp_category: A03:2021-Injection
+    patterns:
+      - pattern: 'strcpy\s*\(|strcat\s*\('
+        description: Unsafe C string function
+        cwe: CWE-120
+        confidence: 0.9
+      - pattern: 'gets\s*\('
+        description: Unsafe gets() function
+        cwe: CWE-120
+        confidence: 0.95
+      - pattern: 'sprintf\s*\([^,)]*,[^,)]*\)'
+        description: Unsafe sprintf without bounds
+        cwe: CWE-120
+        confidence: 0.85
+        
+learned_patterns: {}
+false_positive_patterns: []

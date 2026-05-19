@@ -1,0 +1,6 @@
+export { GitHubOverview } from './github-overview'
+export { GitHubConnectionHelper } from './github-connection-helper'
+export { IntegrationsTable } from './integrations-table'
+export { PullRequestsSection } from './pull-requests-section'
+export { PullRequestsTable } from './pull-requests-table'
+export { IntegrationsSettingsDialog } from './integraions-settings-dialog'

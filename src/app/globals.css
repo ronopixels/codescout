@@ -1,0 +1,132 @@
+@import 'tailwindcss';
+
+:root {
+  /* ===== CORE COLORS ===== */
+  --background: #0f181c;
+  --foreground: #ffffff;
+
+  /* ===== SURFACE COLORS ===== */
+  --surface-primary: #0f181c; /* Main background */
+  --surface-secondary: #171e22; /* Secondary surfaces, hover states */
+  --surface-tertiary: #1e272c; /* Cards, dialogs, inputs */
+  --surface-quaternary: #1a2227; /* Alternative card backgrounds */
+  --surface-hover: #2a353a; /* Hover states */
+  --surface-active: #2c373d; /* Active/selected states */
+
+  /* ===== BORDER COLORS ===== */
+  --border-primary: #283136; /* Main borders, table borders */
+  --border-secondary: #374151; /* Secondary borders, button borders */
+  --border-tertiary: #42515a; /* Alternative borders */
+  --border-accent: #dff4ff; /* Accent borders, separators */
+
+  /* ===== TEXT COLORS ===== */
+  --text-primary: #ffffff; /* Primary text */
+  --text-secondary: #8c9ca4; /* Secondary text, labels */
+  --text-tertiary: #627681; /* Tertiary text, disabled states */
+  --text-muted: #9fa3a4; /* Muted text, hover states */
+  --text-accent: #dff4ff; /* Accent text */
+  --text-dark: #10181c; /* Text on light backgrounds */
+  --text-dark-alt: #091922; /* Alternative dark text */
+
+  /* ===== STATUS COLORS ===== */
+  --success: #107d51; /* Success states, positive indicators */
+  --error: #b92c2c; /* Error states, negative indicators */
+  --warning: #f59e0b; /* Warning states */
+  --info: #3b82f6; /* Info states */
+
+  /* ===== INTERACTIVE COLORS ===== */
+  --button-primary: #ffffff; /* Primary button background */
+  --button-primary-text: #10181c; /* Primary button text */
+  --button-primary-hover: #9fa3a4; /* Primary button hover */
+  --button-secondary: #374151; /* Secondary button border */
+  --button-secondary-hover: #2a353a; /* Secondary button hover */
+
+  /* ===== CHART COLORS ===== */
+  --chart-text: #8c9ca4; /* Chart axis text */
+  --chart-bar: #ffffff; /* Chart bar color */
+
+  /* ===== SWITCH COLORS ===== */
+  --switch-bg: #304048; /* Switch background */
+  --switch-active: #627681; /* Switch active state */
+
+  /* ===== BADGE COLORS ===== */
+  --badge-success: #107d51; /* Success badge */
+  --badge-error: #b92c2c; /* Error badge */
+
+  /* ===== OVERLAY COLORS ===== */
+  --overlay-light: rgba(223, 244, 255, 0.2); /* Light overlay */
+  --overlay-medium: rgba(23, 30, 34, 0.85); /* Medium overlay */
+
+  /* ===== LEGACY SUPPORT ===== */
+  --separator: var(--border-accent);
+  --menu-active: var(--surface-secondary);
+  --card-bg: var(--surface-tertiary);
+}
+
+@theme inline {
+  /* ===== TAILWIND THEME INTEGRATION ===== */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-separator: var(--separator);
+  --color-menu-active: var(--menu-active);
+  --color-card-bg: var(--card-bg);
+  --font-inter: var(--font-inter);
+
+  /* ===== SURFACE COLORS ===== */
+  --color-surface-primary: var(--surface-primary);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-tertiary: var(--surface-tertiary);
+  --color-surface-quaternary: var(--surface-quaternary);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-active: var(--surface-active);
+
+  /* ===== BORDER COLORS ===== */
+  --color-border-primary: var(--border-primary);
+  --color-border-secondary: var(--border-secondary);
+  --color-border-tertiary: var(--border-tertiary);
+  --color-border-accent: var(--border-accent);
+
+  /* ===== TEXT COLORS ===== */
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-text-muted: var(--text-muted);
+  --color-text-accent: var(--text-accent);
+  --color-text-dark: var(--text-dark);
+  --color-text-dark-alt: var(--text-dark-alt);
+
+  /* ===== STATUS COLORS ===== */
+  --color-success: var(--success);
+  --color-error: var(--error);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+
+  /* ===== INTERACTIVE COLORS ===== */
+  --color-button-primary: var(--button-primary);
+  --color-button-primary-text: var(--button-primary-text);
+  --color-button-primary-hover: var(--button-primary-hover);
+  --color-button-secondary: var(--button-secondary);
+  --color-button-secondary-hover: var(--button-secondary-hover);
+
+  /* ===== CHART COLORS ===== */
+  --color-chart-text: var(--chart-text);
+  --color-chart-bar: var(--chart-bar);
+
+  /* ===== SWITCH COLORS ===== */
+  --color-switch-bg: var(--switch-bg);
+  --color-switch-active: var(--switch-active);
+
+  /* ===== BADGE COLORS ===== */
+  --color-badge-success: var(--badge-success);
+  --color-badge-error: var(--badge-error);
+
+  /* ===== OVERLAY COLORS ===== */
+  --color-overlay-light: var(--overlay-light);
+  --color-overlay-medium: var(--overlay-medium);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Inter, Helvetica, sans-serif;
+}
